@@ -24,9 +24,10 @@
                             "TYPE_RT11:DX",
                             "TYPE_RT11:MX-220",
                             "TYPE_RT11:MX-440",
-                            "TYPE_RT11:MY-800",
                             "TYPE_RT11:MZ-400",
+                            "TYPE_BK:BK-400",
                             "TYPE_RT11:MZ-800",
+
 
                             "TYPE_CPM:KORVET",
                             "TYPE_CPM:ORION",
@@ -75,9 +76,10 @@
                             "TYPE_RT11:DX",
                             "TYPE_RT11:MX-220",
                             "TYPE_RT11:MX-440",
-                            "TYPE_RT11:MY-800",
                             "TYPE_RT11:MZ-400",
+                            "TYPE_BK:BK-400",
                             "TYPE_RT11:MZ-800",
+
 
                             "TYPE_CPM:KORVET",
                             "TYPE_CPM:ORION",
@@ -231,59 +233,69 @@
             "filesystems": ["FILESYSTEM_FAT"]
         },
         "TYPE_CPM:KORVET": {
-            "name": "Korvet 800 Kb",
+            "name": "Korvet::800 Kb",
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_CPM_RAW"]
         },
         "TYPE_CPM:ORION": {
-            "name": "Orion-128/PK8000 800 Kb",
+            "name": "Orion-128 / PK8000::800 Kb",
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_CPM_RAW"]
         },
         "TYPE_CPM:VECTOR": {
-            "name": "Vector-06C 820 Kb",
+            "name": "Vector-06C::820 Kb",
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_CPM_RAW"]
         },
         "TYPE_OTHER:ISKRA-226": {
-            "name": "Iskra-226 8\" 256 Kb",
+            "name": "Iskra-226::8\" 256 Kb",
             "targets": ["FILE_RAW_MSB"],
             "filesystems": ["FILESYSTEM_ISKRA-226"]
         },
         "TYPE_OTHER:PRODOS-800": {
-            "name": "Apple II 3.5\" 800 Kb ProDOS",
+            "name": "Apple II::3.5\" 800 Kb",
             "targets": ["FILE_RAW_MSB"],
             "filesystems": ["FILESYSTEM_PRODOS"]
         },
+        "TYPE_BK:BK-400": {
+            "name": "400 Kb 2×40",
+            "platforms": ["BK", "UKNC"],
+            "description": "400 Kb, 2 sides, 40 tracks",
+            "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
+            "filesystems": ["FILESYSTEM_RT11", "FILESYSTEM_MKDOS"]
+        },
         "TYPE_RT11:DX": {
-            "name": "RT-11::DX 8\" 250 Kb (DVK)",
+            "name": "DX 250 Kb",
+            "platforms": ["DVK"],
+            "description": "DX 8\" 250 Kb",
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_RT11"]
         },
         "TYPE_RT11:MX-220": {
-            "name": "RT-11::MX 220 Kb (DVK)",
+            "name": "MX 220 Kb",
+            "platforms": ["DVK"],
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_RT11"]
         },
         "TYPE_RT11:MX-440": {
-            "name": "RT-11::MX 440 Kb (DVK)",
-            "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
-            "filesystems": ["FILESYSTEM_RT11"]
-        },
-        "TYPE_RT11:MY-800": {
-            "name": "RT-11::MY 800 Kb (DVK)",
+            "name": "MX 440 Kb",
+            "platforms": ["DVK"],
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_RT11"]
         },
         "TYPE_RT11:MZ-400": {
-            "name": "RT-11::MZ 400 Kb (UKNC, BK)",
+            "name": "400 Kb 1×80",
+            "platforms": ["BK", "UKNC"],
+            "description": "400 Kb, 1 side, 80 tracks",
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
-            "filesystems": ["FILESYSTEM_RT11"]
+            "filesystems": ["FILESYSTEM_RT11", "FILESYSTEM_MKDOS"]
         },
         "TYPE_RT11:MZ-800": {
-            "name": "RT-11::MZ 800 Kb (UKNC, BK)",
+            "name": "800 Kb",
+            "platforms": ["DVK", "BK", "UKNC"],
+            "description": "800 Kb, 2 sides, 80 tracks",
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
-            "filesystems": ["FILESYSTEM_RT11"]
+            "filesystems": ["FILESYSTEM_RT11", "FILESYSTEM_MKDOS"]
         }
     },
     "file_systems": {
@@ -316,6 +328,9 @@
         },
         "FILESYSTEM_ISKRA-226": {
             "name": "Iskra-226"
+        },
+        "FILESYSTEM_MKDOS": {
+            "name": "MK-DOS"
         },
         "FILESYSTEM_RT11": {
             "name": "RT-11"

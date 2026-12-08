@@ -252,6 +252,7 @@ private:
     // Drill-down type selector state. m_typeSelectedId is the authoritative
     // committed leaf type_id (the visible combo contents change while drilling).
     QString m_typeSelectedId;
+    QString m_typeSelectedGroup;
     bool m_typeDrilling {false};
 
     panelMode mode {panelMode::Host};
@@ -294,16 +295,18 @@ private:
 
     static void setComboBoxByItemData(QComboBox* comboBox, const QVariant& value);
 
-    // Two-level (drill-down) type selector helpers. Types whose display name
-    // contains "::" are grouped by the part left of the delimiter.
+    // A type can belong to several platforms while retaining one geometry ID.
+    // Legacy names containing "::" supply a single platform as a fallback.
     void rebuildTypeTopLevel();                         // fill combo with groups + ungrouped leaves
     void drillIntoTypeGroup(const QString& group);      // fill combo with "Back" + members of a group
     void commitTypeSelection(const QString& type_id, bool user_initiated = false);   // commit a leaf: cascade fsCombo, save, warn
-    void setTypeRestingDisplay(bool relabel = true);    // highlight the selection; relabel group row to full name when closed
+    void setTypeRestingDisplay(bool relabel = true);    // highlight the selected platform; show platform + short name when closed
     void selectType(const QString& type_id);            // programmatically select a leaf type
     QStringList currentFilterTypeIds() const;           // type_id list for the active extensions filter
     QString typeConfigName(const QString& type_id) const;  // raw (untranslated) config name
-    QString typeGroupKey(const QString& type_id) const;    // raw left part before "::", or empty (grouping key)
+    QStringList typeGroupKeys(const QString& type_id) const;
+    QString typeShortName(const QString& type_id) const;
+    QString typeToolTip(const QString& type_id, const QString& group) const;
 
     void processImage(const std::string &filesystem_type);
     void updateTable();

@@ -17,7 +17,7 @@ def extract_strings(json_file, output_file):
     with open(json_file, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    # Group label prefixes (the part before "::"), in first-seen order, deduped.
+    # Explicit platform names and legacy "::" prefixes, in first-seen order.
     group_prefixes = []
     seen_prefixes = set()
 
@@ -30,14 +30,21 @@ def extract_strings(json_file, output_file):
 
         def process_dict(parent_key, d):
             for key, value in d.items():
-                if isinstance(value, str) and key == "name":
+                if isinstance(value, str) and key in ("name", "description"):
                     emit(f'{sanitize_id(parent_key)}_{key}', value)
                     # Also expose the part before "::" as its own translatable
                     # string so the two-level type selector can translate the
                     # group label independently of the full name.
                     pos = value.find(DELIM)
-                    if pos > 0:
+                    if key == "name" and pos > 0:
+                        # The second-level menu omits the platform prefix entirely.
+                        emit(f'{sanitize_id(parent_key)}_short_name', value[pos + len(DELIM):])
                         prefix = value[:pos]
+                        if prefix not in seen_prefixes:
+                            seen_prefixes.add(prefix)
+                            group_prefixes.append(prefix)
+                elif key == "platforms" and isinstance(value, list):
+                    for prefix in value:
                         if prefix not in seen_prefixes:
                             seen_prefixes.add(prefix)
                             group_prefixes.append(prefix)

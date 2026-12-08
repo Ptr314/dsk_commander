@@ -391,6 +391,10 @@
 <context>
     <name>FilePanel</name>
     <message>
+        <source>Parent directory number</source>
+        <translation>Parent directory number</translation>
+    </message>
+    <message>
         <location filename="../FilePanel.cpp" line="61"/>
         <location filename="../FilePanel.cpp" line="534"/>
         <source>Name</source>
@@ -3126,6 +3130,10 @@ Warning: This action cannot be undone!</source>
 <context>
     <name>config</name>
     <message>
+        <source>MK-DOS</source>
+        <translation>MK-DOS</translation>
+    </message>
+    <message>
         <location filename="config.qml" line="3"/>
         <source>RAW image</source>
         <translation type="unfinished"></translation>
@@ -3267,58 +3275,28 @@ Warning: This action cannot be undone!</source>
     </message>
     <message>
         <location filename="config.qml" line="31"/>
-        <source>Korvet 800 Kb</source>
-        <translation type="unfinished"></translation>
+        <source>Korvet::800 Kb</source>
+        <translation>Korvet: 800 Kb</translation>
     </message>
     <message>
         <location filename="config.qml" line="32"/>
-        <source>Orion-128/PK8000 800 Kb</source>
-        <translation type="unfinished"></translation>
+        <source>Orion-128 / PK8000::800 Kb</source>
+        <translation>Orion-128 / PK8000: 800 Kb</translation>
     </message>
     <message>
         <location filename="config.qml" line="33"/>
-        <source>Vector-06C 820 Kb</source>
-        <translation type="unfinished"></translation>
+        <source>Vector-06C::820 Kb</source>
+        <translation>Vector-06C: 820 Kb</translation>
     </message>
     <message>
         <location filename="config.qml" line="34"/>
-        <source>Iskra-226 8&quot; 256 Kb</source>
-        <translation type="unfinished"></translation>
+        <source>Iskra-226::8&quot; 256 Kb</source>
+        <translation>Iskra-226: 8&quot; 256 Kb</translation>
     </message>
     <message>
         <location filename="config.qml" line="35"/>
-        <source>Apple II 3.5&quot; 800 Kb ProDOS</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="config.qml" line="36"/>
-        <source>RT-11::DX 8&quot; 250 Kb (DVK)</source>
-        <translation>RT-11: DX 8&quot; 250 Kb (DVK)</translation>
-    </message>
-    <message>
-        <location filename="config.qml" line="37"/>
-        <source>RT-11::MX 220 Kb (DVK)</source>
-        <translation>RT-11: MX 220 Kb (DVK)</translation>
-    </message>
-    <message>
-        <location filename="config.qml" line="38"/>
-        <source>RT-11::MX 440 Kb (DVK)</source>
-        <translation>RT-11: MX 440 Kb (DVK)</translation>
-    </message>
-    <message>
-        <location filename="config.qml" line="39"/>
-        <source>RT-11::MY 800 Kb (DVK)</source>
-        <translation>RT-11: MY 800 Kb (DVK)</translation>
-    </message>
-    <message>
-        <location filename="config.qml" line="40"/>
-        <source>RT-11::MZ 400 Kb (UKNC, BK)</source>
-        <translation>RT-11: MZ 400 Kb (UKNC, BK)</translation>
-    </message>
-    <message>
-        <location filename="config.qml" line="41"/>
-        <source>RT-11::MZ 800 Kb (UKNC, BK)</source>
-        <translation>RT-11: MZ 800 Kb (UKNC, BK)</translation>
+        <source>Apple II::3.5&quot; 800 Kb</source>
+        <translation>Apple II: 3.5&quot; 800 Kb</translation>
     </message>
     <message>
         <location filename="config.qml" line="42"/>
@@ -3395,6 +3373,130 @@ Warning: This action cannot be undone!</source>
         <location filename="config.qml" line="56"/>
         <source>Atari ST</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Korvet</source>
+        <translation>Korvet</translation>
+    </message>
+    <message>
+        <source>Orion-128 / PK8000</source>
+        <translation>Orion-128 / PK8000</translation>
+    </message>
+    <message>
+        <source>Vector-06C</source>
+        <translation>Vector-06C</translation>
+    </message>
+    <message>
+        <source>Apple II</source>
+        <translation>Apple II</translation>
+    </message>
+    <message>
+        <source>840K</source>
+        <translation>840 Kb</translation>
+    </message>
+    <message>
+        <source>880K (Nippel OS)</source>
+        <translation>880 Kb</translation>
+    </message>
+    <message>
+        <source>140K</source>
+        <translation>140 Kb</translation>
+    </message>
+    <message>
+        <source>.FIL container</source>
+        <translation>.FIL container</translation>
+    </message>
+    <message>
+        <source>360K Interleaved</source>
+        <translation>360 Kb, interl.</translation>
+    </message>
+    <message>
+        <source>360K Sequential</source>
+        <translation>360 Kb, seq.</translation>
+    </message>
+    <message>
+        <source>GMD-7012 8&quot; 256 Kb</source>
+        <translation>GMD-7012 256 Kb</translation>
+    </message>
+    <message>
+        <source>360 Kb</source>
+        <translation>360 Kb</translation>
+    </message>
+    <message>
+        <source>720 Kb</source>
+        <translation>720 Kb</translation>
+    </message>
+    <message>
+        <source>800 Kb</source>
+        <translation>800 Kb</translation>
+    </message>
+    <message>
+        <source>820 Kb</source>
+        <translation>820 Kb</translation>
+    </message>
+    <message>
+        <source>1.2 Mb</source>
+        <translation>1.2 Mb</translation>
+    </message>
+    <message>
+        <source>1.44 Mb</source>
+        <translation>1.44 Mb</translation>
+    </message>
+    <message>
+        <source>8&quot; 256 Kb</source>
+        <translation>8&quot; 256 Kb</translation>
+    </message>
+    <message>
+        <source>3.5&quot; 800 Kb</source>
+        <translation>3.5&quot; 800 Kb</translation>
+    </message>
+    <message>
+        <source>400 Kb 1×80</source>
+        <translation>400 Kb 1×80</translation>
+    </message>
+    <message>
+        <source>400 Kb 2×40</source>
+        <translation>400 Kb 2×40</translation>
+    </message>
+    <message>
+        <source>DX 250 Kb</source>
+        <translation>DX 250 Kb</translation>
+    </message>
+    <message>
+        <source>MX 220 Kb</source>
+        <translation>MX 220 Kb</translation>
+    </message>
+    <message>
+        <source>MX 440 Kb</source>
+        <translation>MX 440 Kb</translation>
+    </message>
+    <message>
+        <source>DX 8&quot; 250 Kb</source>
+        <translation>DX 8&quot; 250 Kb</translation>
+    </message>
+    <message>
+        <source>400 Kb, 1 side, 80 tracks</source>
+        <translation>400 Kb, 1 side, 80 tracks</translation>
+    </message>
+    <message>
+        <source>400 Kb, 2 sides, 40 tracks</source>
+        <translation>400 Kb, 2 sides, 40 tracks</translation>
+    </message>
+    <message>
+        <source>800 Kb, 2 sides, 80 tracks</source>
+        <translation>800 Kb, 2 sides, 80 tracks</translation>
+    </message>
+    <message>
+        <source>DVK</source>
+        <translation>DVK</translation>
+    </message>
+    <message>
+        <source>BK</source>
+        <translation>BK</translation>
+    </message>
+    <message>
+        <source>UKNC</source>
+        <translation>UKNC</translation>
     </message>
 </context>
 <context>

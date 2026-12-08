@@ -16,10 +16,12 @@
 #include <QIcon>
 #include <QDebug>
 #include <QLocale>
+#include <QCollator>
 #include <QFont>
 #include <QFontDatabase>
 #include <QDateTime>
 #include <memory>
+#include <algorithm>
 #include <fstream>
 #include <QScrollBar>
 #include <QFileSystemWatcher>
@@ -47,7 +49,7 @@ namespace {
     // Item data roles on typeCombo items
     const int kTypeIdRole    = Qt::UserRole;       // leaf: type_id; group/back: empty
     const int kTypeKindRole  = Qt::UserRole + 1;   // TypeItemKind
-    const int kTypeGroupRole = Qt::UserRole + 2;   // group name (for Group/Back rows)
+    const int kTypeGroupRole = Qt::UserRole + 2;   // platform (group, back, or shared leaf)
     enum TypeItemKind { KindLeaf = 0, KindGroup = 1, KindBack = 2 };
 }
 
@@ -455,6 +457,7 @@ void FilePanel::setupFilters()
     QString filter_def = m_settings->value("directory/"+m_ini_label+"_file_filter", "").toString();
     QString type_def = m_settings->value("directory/"+m_ini_label+"_type_filter", "").toString();
     QString filesystem_def = m_settings->value("directory/"+m_ini_label+"_filesystem", "").toString();
+    const QString platform_def = m_settings->value("directory/"+m_ini_label+"_type_platform", "").toString();
 
     // Extensions filter ------------------------------------------------------
     filterCombo = new QComboBox(this);
@@ -514,6 +517,13 @@ void FilePanel::setupFilters()
     setComboBoxByItemData(filterCombo, filter_def);
     onFilterChanged(filterCombo->currentIndex());   // Doing it manually for the first time
 
+    m_typeSelectedGroup = platform_def;
+    if (m_typeSelectedGroup.isEmpty()) {
+        if (type_def.startsWith("TYPE_BK:") || filesystem_def == "FILESYSTEM_MKDOS")
+            m_typeSelectedGroup = QStringLiteral("BK");
+        else if (type_def.startsWith("TYPE_RT11:MZ-"))
+            m_typeSelectedGroup = QStringLiteral("UKNC");
+    }
     selectType(type_def);
     setComboBoxByItemData(fsCombo, filesystem_def);
 
@@ -679,24 +689,40 @@ QString FilePanel::typeConfigName(const QString& type_id) const
     return m_file_types[type_id].toObject()["name"].toString();
 }
 
-// Grouping key = the part of the *untranslated* config name before "::", or an
-// empty string if the type is not part of a group. Grouping structure is taken
-// from the config name only, so it is language-independent; the translated text
-// is chosen separately when displaying.
-QString FilePanel::typeGroupKey(const QString& type_id) const
+QStringList FilePanel::typeGroupKeys(const QString& type_id) const
+{
+    QStringList groups;
+    const QJsonArray platforms = m_file_types[type_id].toObject()["platforms"].toArray();
+    for (const QJsonValue & platform : platforms) {
+        const QString key = platform.toString();
+        if (!key.isEmpty() && !groups.contains(key)) groups.append(key);
+    }
+    if (!groups.isEmpty()) return groups;
+    const QString raw = typeConfigName(type_id);
+    const int pos = raw.indexOf(kTypeGroupDelim);
+    if (pos > 0) groups.append(raw.left(pos));
+    return groups;
+}
+
+QString FilePanel::typeShortName(const QString& type_id) const
 {
     const QString raw = typeConfigName(type_id);
     const int pos = raw.indexOf(kTypeGroupDelim);
-    return (pos > 0) ? raw.left(pos) : QString();
+    const QString label = pos > 0 ? raw.mid(pos + kTypeGroupDelim.size()) : raw;
+    return QCoreApplication::translate("config", label.toUtf8().constData());
 }
 
-// Fill the type combo with the first level: group rows (for keys shared by 2+
-// types) first, then ungrouped leaf rows. Groups appear at the position of their
-// first member; ungrouped types are always placed after all groups (note that
-// m_file_types is a QJsonObject, whose keys come back alphabetically sorted, so
-// this ordering must be enforced here rather than relying on config order). The
-// group row shows the translated left part; leaf rows show the translated full
-// name.
+QString FilePanel::typeToolTip(const QString& type_id, const QString& group) const
+{
+    const QString description = m_file_types[type_id].toObject()["description"].toString();
+    const QString detail = description.isEmpty() ? typeShortName(type_id)
+        : QCoreApplication::translate("config", description.toUtf8().constData());
+    if (group.isEmpty()) return detail;
+    return QCoreApplication::translate("config", group.toUtf8().constData()) + ": " + detail;
+}
+
+// Sort the first level by translated platform names in the interface locale.
+// Shared types reference the same geometry from every applicable platform.
 void FilePanel::rebuildTypeTopLevel()
 {
     QSignalBlocker block(typeCombo);
@@ -704,48 +730,47 @@ void FilePanel::rebuildTypeTopLevel()
 
     const QStringList type_ids = currentFilterTypeIds();
 
-    // Count how many types share each (untranslated) key to decide what groups.
-    QHash<QString, int> group_counts;
-    for (const QString & type_id : type_ids) {
-        const QString key = typeGroupKey(type_id);
-        if (!key.isEmpty()) group_counts[key]++;
-    }
-
-    // First pass: add group rows (once, at first appearance); defer ungrouped
-    // leaves so they always come after every group.
+    // Collect unique platforms independently of the geometry definition order.
     QStringList added_groups;
     QStringList ungrouped;
     for (const QString & type_id : type_ids) {
-        const QString key = typeGroupKey(type_id);
-
-        if (!key.isEmpty() && group_counts.value(key) >= 2) {
-            if (!added_groups.contains(key)) {
-                added_groups.append(key);
-                const QString label = QCoreApplication::translate("config", key.toUtf8().constData());
-                const int row = typeCombo->count();
-                typeCombo->addItem(label + QStringLiteral(" »"));  // "<group> »"
-                typeCombo->setItemData(row, QString(), kTypeIdRole);
-                typeCombo->setItemData(row, KindGroup, kTypeKindRole);
-                typeCombo->setItemData(row, key, kTypeGroupRole);
+        const QStringList groups = typeGroupKeys(type_id);
+        if (!groups.isEmpty()) {
+            for (const QString & key : groups) {
+                if (!added_groups.contains(key)) {
+                    added_groups.append(key);
+                }
             }
         } else {
-            ungrouped.append(type_id);  // lone "::" or no delimiter
+            ungrouped.append(type_id);  // no platform delimiter
         }
     }
 
-    // Second pass: ungrouped leaves, showing the translated full name.
-    for (const QString & type_id : ungrouped) {
-        const QString full = QCoreApplication::translate("config", typeConfigName(type_id).toUtf8().constData());
+    QCollator collator(QLocale(m_settings->value("interface/language", QLocale().name()).toString()));
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    std::stable_sort(added_groups.begin(), added_groups.end(), [&collator](const QString & a, const QString & b) {
+        return collator.compare(QCoreApplication::translate("config", a.toUtf8().constData()),
+                                QCoreApplication::translate("config", b.toUtf8().constData())) < 0;
+    });
+    for (const QString & key : added_groups) {
+        const QString label = QCoreApplication::translate("config", key.toUtf8().constData());
         const int row = typeCombo->count();
-        typeCombo->addItem(full, type_id);
+        typeCombo->addItem(label + QStringLiteral(" »"));
+        typeCombo->setItemData(row, QString(), kTypeIdRole);
+        typeCombo->setItemData(row, KindGroup, kTypeKindRole);
+        typeCombo->setItemData(row, key, kTypeGroupRole);
+    }
+
+    // Second pass: types without a platform.
+    for (const QString & type_id : ungrouped) {
+        const int row = typeCombo->count();
+        typeCombo->addItem(typeShortName(type_id), type_id);
         typeCombo->setItemData(row, type_id, kTypeIdRole);
         typeCombo->setItemData(row, KindLeaf, kTypeKindRole);
     }
 }
 
-// Fill the type combo with a "Back" row plus the members of one group. Members
-// show the translated full name (translators decide how each language renders it;
-// the "::" delimiter is never displayed).
+// Second-level rows show only the short disk name; the platform is already known.
 void FilePanel::drillIntoTypeGroup(const QString& group)
 {
     QSignalBlocker block(typeCombo);
@@ -759,12 +784,13 @@ void FilePanel::drillIntoTypeGroup(const QString& group)
 
     const QStringList type_ids = currentFilterTypeIds();
     for (const QString & type_id : type_ids) {
-        if (typeGroupKey(type_id) == group) {
-            const QString full = QCoreApplication::translate("config", typeConfigName(type_id).toUtf8().constData());
+        if (typeGroupKeys(type_id).contains(group)) {
             const int row = typeCombo->count();
-            typeCombo->addItem(full, type_id);
+            typeCombo->addItem(typeShortName(type_id), type_id);
             typeCombo->setItemData(row, type_id, kTypeIdRole);
             typeCombo->setItemData(row, KindLeaf, kTypeKindRole);
+            typeCombo->setItemData(row, group, kTypeGroupRole);
+            typeCombo->setItemData(row, typeToolTip(type_id, group), Qt::ToolTipRole);
         }
     }
 }
@@ -798,6 +824,7 @@ void FilePanel::onTypeActivated(int index)
         m_typeDrilling = false;
     } else {
         const QString type_id = typeCombo->itemData(index, kTypeIdRole).toString();
+        m_typeSelectedGroup = typeCombo->itemData(index, kTypeGroupRole).toString();
         commitTypeSelection(type_id, /*user_initiated=*/true);
     }
 }
@@ -810,8 +837,13 @@ void FilePanel::commitTypeSelection(const QString& type_id, bool user_initiated)
 
     const bool changed = (type_id != m_typeSelectedId);
     m_typeSelectedId = type_id;
+    const QStringList groups = typeGroupKeys(type_id);
+    if (!groups.contains(m_typeSelectedGroup))
+        m_typeSelectedGroup = groups.isEmpty() ? QString() : groups.first();
     m_settings->setValue("directory/"+m_ini_label+"_type_filter", type_id);
+    m_settings->setValue("directory/"+m_ini_label+"_type_platform", m_typeSelectedGroup);
 
+    const QString previous_fs = fsCombo->currentData().toString();
     fsCombo->clear();
     QJsonObject type = m_file_types[type_id].toObject();
     foreach (const QJsonValue & fs_val, type["filesystems"].toArray()) {
@@ -820,6 +852,9 @@ void FilePanel::commitTypeSelection(const QString& type_id, bool user_initiated)
         QString name = QCoreApplication::translate("config", fs["name"].toString().toUtf8().constData());
         fsCombo->addItem(name, fs_id);
     }
+    // Switching between shared geometries should keep the selected filesystem
+    // whenever the new geometry also supports it.
+    setComboBoxByItemData(fsCombo, previous_fs);
 
     // The combo may currently hold a drilled-in member list; rebuild the top
     // level so the resting display can find the row to highlight/relabel.
@@ -834,20 +869,21 @@ void FilePanel::commitTypeSelection(const QString& type_id, bool user_initiated)
 void FilePanel::selectType(const QString& type_id)
 {
     if (type_id.isEmpty()) return;
-    commitTypeSelection(type_id, /*user_initiated=*/false);
+    const QString canonical = QString::fromStdString(dsk_tools::canonical_disk_type_id(type_id.toStdString()));
+    commitTypeSelection(canonical, /*user_initiated=*/false);
 }
 
 // Highlight the committed selection in the top level. When relabel is true the
-// group row is relabelled with the translated full name so the closed combo
-// shows e.g. "Agat 140K"; when false the "<group> »" label is kept (popup open).
+// group row shows platform + short name when closed; the popup uses platform only.
 // Assumes the top level is currently built.
 void FilePanel::setTypeRestingDisplay(bool relabel)
 {
     if (m_typeSelectedId.isEmpty()) return;
 
     QSignalBlocker block(typeCombo);
+    if (relabel) typeCombo->setToolTip(typeToolTip(m_typeSelectedId, m_typeSelectedGroup));
 
-    // Leaf row present (ungrouped, or a lone "::" type not realized as a group).
+    // Leaf row present for a type without a platform group.
     for (int i = 0; i < typeCombo->count(); ++i) {
         if (typeCombo->itemData(i, kTypeKindRole).toInt() == KindLeaf
             && typeCombo->itemData(i, kTypeIdRole).toString() == m_typeSelectedId) {
@@ -856,11 +892,11 @@ void FilePanel::setTypeRestingDisplay(bool relabel)
         }
     }
 
-    // Grouped leaf: borrow the group row, relabel it with the translated full
-    // name. The next popup open rebuilds the top level and restores the label.
-    const QString group = typeGroupKey(m_typeSelectedId);
+    // Retain the chosen platform even when several rows reference the same type ID.
+    const QString group = m_typeSelectedGroup;
     if (group.isEmpty()) return;
-    const QString full = QCoreApplication::translate("config", typeConfigName(m_typeSelectedId).toUtf8().constData());
+    const QString full = QCoreApplication::translate("config", group.toUtf8().constData())
+        + ": " + typeShortName(m_typeSelectedId);
     for (int i = 0; i < typeCombo->count(); ++i) {
         if (typeCombo->itemData(i, kTypeKindRole).toInt() == KindGroup
             && typeCombo->itemData(i, kTypeGroupRole).toString() == group) {
@@ -1183,6 +1219,7 @@ dsk_tools::Result FilePanel::set_auto_combos(const std::string & file_name, std:
     if (!res) return res;
 
     setComboBoxByItemData(filterCombo, (selected_format != "FILE_ANY")?QString::fromStdString(format_id):"");
+    if (filesystem_id == "FILESYSTEM_MKDOS") m_typeSelectedGroup = QStringLiteral("BK");
     selectType(QString::fromStdString(type_id));
     setComboBoxByItemData(fsCombo, QString::fromStdString(filesystem_id));
 

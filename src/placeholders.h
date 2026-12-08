@@ -220,6 +220,15 @@ inline QString replacePlaceholders(const QString& input)
         .replace("{$ONIX_EXEC_ADDRESS}", QCoreApplication::translate("FilePanel", "Execution address"))
         .replace("{$ONIX_FILE_BLOCKS}", QCoreApplication::translate("FilePanel", "File blocks"))
 
+        // MK-DOS related strings
+        .replace("{$MKDOS_STATUS}", QCoreApplication::translate("FilePanel", "Status"))
+        .replace("{$MKDOS_PARENT}", QCoreApplication::translate("FilePanel", "Parent directory number"))
+        .replace("{$MKDOS_FIRST_BLOCK}", QCoreApplication::translate("FilePanel", "First block"))
+        .replace("{$MKDOS_BLOCKS}", QCoreApplication::translate("FilePanel", "Length in blocks"))
+        .replace("{$MKDOS_LOAD_ADDRESS}", QCoreApplication::translate("FilePanel", "Load address"))
+        .replace("{$MKDOS_VOLUME_BLOCKS}", QCoreApplication::translate("FilePanel", "Blocks described by the directory"))
+        .replace("{$MKDOS_IMAGE_BLOCKS}", QCoreApplication::translate("FilePanel", "Blocks in the image"))
+
         // RT-11 related strings
         .replace("{$META_DATE}", QCoreApplication::translate("FilePanel", "Date (DD.MM.YYYY)"))
         .replace("{$RT11_HOME_BLOCK}", QCoreApplication::translate("FilePanel", "Home block"))
