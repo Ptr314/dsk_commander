@@ -27,6 +27,7 @@ public:
 
     static QString decodeError(const dsk_tools::Result& result);
     static void openItem(FilePanel* panel, QWidget* parent, const QModelIndex& index);
+    static void openHostPath(FilePanel* panel, QWidget* parent, const QString& path);
 
     static void infoDialog(QWidget* parent, const QString& text);
 

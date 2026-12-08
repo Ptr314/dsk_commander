@@ -206,6 +206,7 @@ public:
 
 
 protected:
+    bool event(QEvent* event) override;
     void changeEvent(QEvent* event) override;
 
 signals:
@@ -289,6 +290,7 @@ private:
     void setupFilters();
     void populateFilterCombo();
     bool eventFilter(QObject* obj, QEvent* ev) override;
+    bool handleDropEvent(QEvent* event);
 
     static void setComboBoxByItemData(QComboBox* comboBox, const QVariant& value);
 

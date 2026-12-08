@@ -153,21 +153,7 @@ void FileOperations::openItem(FilePanel* panel, QWidget* parent, const QModelInd
             return;
         }
 
-        const QString path = host_model->filePath(index);
-        if (path.isEmpty()) return;
-
-        QFileInfo info(path);
-
-        panel->storeTableState();
-        if (info.isDir()) {
-            panel->setDirectory(path);
-        } else {
-            const auto res = panel->openImage(path);
-            if (!res) {
-                QMessageBox::critical(parent, FilePanel::tr("Error"), decodeError(res));
-                panel->restoreTableState();
-            }
-        }
+        openHostPath(panel, parent, host_model->filePath(index));
     } else {
         const auto f = panel->getFiles()[index.row()];
         if (f.is_dir){
@@ -198,6 +184,23 @@ void FileOperations::openItem(FilePanel* panel, QWidget* parent, const QModelInd
             } else {
                 QMessageBox::critical(parent, FilePanel::tr("Error"), FilePanel::tr("File reading error!"));
             }
+        }
+    }
+}
+
+void FileOperations::openHostPath(FilePanel* panel, QWidget* parent, const QString& path)
+{
+    if (!panel || path.isEmpty() || panel->getMode() != panelMode::Host) return;
+
+    const QFileInfo info(path);
+    panel->storeTableState();
+    if (info.isDir()) {
+        panel->setDirectory(path);
+    } else {
+        const auto res = panel->openImage(path);
+        if (!res) {
+            QMessageBox::critical(parent, FilePanel::tr("Error"), decodeError(res));
+            panel->restoreTableState();
         }
     }
 }

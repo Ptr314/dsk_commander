@@ -8,6 +8,8 @@
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QUrl>
+#include <QDropEvent>
+#include <QMimeData>
 #include <QJsonArray>
 #include <QHash>
 #include <QMessageBox>
@@ -270,6 +272,7 @@ FilePanel::FilePanel(QWidget *parent, QSettings *settings, QString ini_label, co
 }
 
 void FilePanel::setupPanel() {
+    setAcceptDrops(true);
     QFont font = getMonospaceFont(10);
 
     auto *layout = new QVBoxLayout(this);
@@ -358,6 +361,8 @@ void FilePanel::setupPanel() {
     // Main table with files using custom FileTable
     tableView = new FileTable(this);
     tableView->setFont(font);
+    tableView->setAcceptDrops(true);
+    tableView->viewport()->setAcceptDrops(true);
 
     // Connect FileTable signals to FilePanel slots
     connect(tableView, &FileTable::focusReceived, this, [this]() { emit activated(this); });
@@ -1595,7 +1600,55 @@ void FilePanel::focusList() {
     tableView->setFocus();
 }
 
+bool FilePanel::handleDropEvent(QEvent* event)
+{
+    if (event->type() != QEvent::DragEnter && event->type() != QEvent::DragMove
+        && event->type() != QEvent::Drop) return false;
+
+    auto* drop = static_cast<QDropEvent*>(event);
+    const QList<QUrl> urls = drop->mimeData()->urls();
+    if (urls.size() != 1 || !urls.first().isLocalFile()
+        || !(drop->possibleActions() & Qt::CopyAction)) {
+        drop->ignore();
+        return true;
+    }
+
+    const QString path = urls.first().toLocalFile();
+    const QFileInfo info(path);
+    if (!info.exists() || (!info.isFile() && !info.isDir())) {
+        drop->ignore();
+        return true;
+    }
+
+    drop->setDropAction(Qt::CopyAction);
+    drop->accept();
+    if (event->type() == QEvent::Drop) {
+        // Finish the native drag before opening an image or showing modal dialogs.
+        QTimer::singleShot(0, this, [this, path]() {
+            emit activated(this);
+            focusList();
+            if (mode == panelMode::Image) {
+                closeImage();
+                if (mode == panelMode::Image) return;  // Closing was cancelled.
+            }
+            FileOperations::openHostPath(this, this, path);
+            focusList();
+        });
+    }
+    return true;
+}
+
+bool FilePanel::event(QEvent* event)
+{
+    if (handleDropEvent(event)) return true;
+    return QWidget::event(event);
+}
+
 bool FilePanel::eventFilter(QObject* obj, QEvent* ev) {
+    // Handle table/viewport drops before Qt's model drop handling, and prevent
+    // the path edit from inserting URL text instead of opening the dropped path.
+    if (handleDropEvent(ev)) return true;
+
     // Handle activation events for non-table controls
     // FileView handles its own events internally
     if ((ev->type() == QEvent::FocusIn || ev->type() == QEvent::MouseButtonPress)) {
