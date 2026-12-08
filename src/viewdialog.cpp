@@ -5,6 +5,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <algorithm>
 
 #include <QTimer>
 #include <QMessageBox>
@@ -21,6 +22,8 @@
 #include <QFrame>
 #include <QVBoxLayout>
 #include <QRegularExpression>
+#include <QCollator>
+#include <QLocale>
 
 #include "viewdialog.h"
 
@@ -32,6 +35,10 @@
 #include "host_helpers.h"
 
 #include "dsk_tools/dsk_tools.h"
+
+namespace {
+    const int kEncodingLegacyIndexRole = Qt::UserRole + 1;
+}
 
 ViewDialog::ViewDialog(QWidget *parent, QSettings *settings, const QString file_name, const dsk_tools::BYTES &data, dsk_tools::PreferredType preferred_type, bool deleted, dsk_tools::diskImage * disk_image, dsk_tools::fileSystem * filesystem, const dsk_tools::UniversalFile& f)
     : QDialog(parent)
@@ -150,17 +157,42 @@ ViewDialog::ViewDialog(QWidget *parent, QSettings *settings, const QString file_
     ui->encodingCombo->addItem(ViewDialog::tr("CP866 (OEM)"), "cp866");
     ui->encodingCombo->addItem(ViewDialog::tr("CP1251 (Windows)"), "cp1251");
     ui->encodingCombo->addItem(ViewDialog::tr("ISO 8859-5"), "iso8859_5");
-    int encoding_index = settings->value("viewer/encoding", 0).toInt();
+    // Keep the historical insertion order for migrating numeric preferences.
+    ui->encodingCombo->addItem(ViewDialog::tr("КОИ8-R (LF)"), "koi8_r_lf");
+    QString encoding_id = settings->value("viewer/encoding_id").toString();
+    if (ui->encodingCombo->findData(encoding_id) < 0) {
+        encoding_id = ui->encodingCombo->itemData(settings->value("viewer/encoding", 0).toInt()).toString();
+        if (encoding_id.isEmpty()) encoding_id = QStringLiteral("agat");
+        settings->setValue("viewer/encoding_id", encoding_id);
+    }
+
+    struct EncodingOption {
+        QString label;
+        QString id;
+        int legacy_index;
+    };
+    std::vector<EncodingOption> encodings;
+    for (int i = 0; i < ui->encodingCombo->count(); ++i)
+        encodings.push_back({ui->encodingCombo->itemText(i), ui->encodingCombo->itemData(i).toString(), i});
+    QCollator collator(QLocale(settings->value("interface/language", QLocale().name()).toString()));
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    std::stable_sort(encodings.begin(), encodings.end(), [&collator](const EncodingOption & a, const EncodingOption & b) {
+        return collator.compare(a.label, b.label) < 0;
+    });
+    ui->encodingCombo->clear();
+    for (const EncodingOption & encoding : encodings) {
+        ui->encodingCombo->addItem(encoding.label, encoding.id);
+        ui->encodingCombo->setItemData(ui->encodingCombo->count() - 1, encoding.legacy_index, kEncodingLegacyIndexRole);
+    }
     // A filesystem that knows the character set of its platform picks the default, so an
     // Onix disk does not open in whatever was last used on an Agat one
     if (filesystem) {
         const auto fs_charmap = QString::fromStdString(filesystem->get_charmap());
         if (!fs_charmap.isEmpty()) {
-            const int i = ui->encodingCombo->findData(fs_charmap);
-            if (i >= 0) encoding_index = i;
+            if (ui->encodingCombo->findData(fs_charmap) >= 0) encoding_id = fs_charmap;
         }
     }
-    ui->encodingCombo->setCurrentIndex(encoding_index);
+    ui->encodingCombo->setCurrentIndex(ui->encodingCombo->findData(encoding_id));
     adjustComboBoxWidth(ui->encodingCombo);
     ui->encodingCombo->blockSignals(false);
 
@@ -407,7 +439,9 @@ void ViewDialog::on_modeCombo_currentIndexChanged(int index)
 
 void ViewDialog::on_encodingCombo_currentTextChanged(const QString &arg1)
 {
-    m_settings->setValue("viewer/encoding", ui->encodingCombo->currentIndex());
+    m_settings->setValue("viewer/encoding_id", ui->encodingCombo->currentData().toString());
+    // Older versions still understand the original, unsorted numeric index.
+    m_settings->setValue("viewer/encoding", ui->encodingCombo->currentData(kEncodingLegacyIndexRole).toInt());
     print_data();
 }
 

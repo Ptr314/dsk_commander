@@ -2764,6 +2764,10 @@ Warning: This action cannot be undone!</source>
 <context>
     <name>ViewDialog</name>
     <message>
+        <source>КОИ8-R (LF)</source>
+        <translation>КОИ8-R (LF)</translation>
+    </message>
+    <message>
         <location filename="../viewdialog.ui" line="14"/>
         <location filename="../cmake-build-qt-6.11.2-mingw_1310/DISKCommander_autogen/include/ui_viewdialog.h" line="354"/>
         <location filename="../cmake-build-qt-6.11.2-msvc/DISKCommander_autogen/include/ui_viewdialog.h" line="354"/>

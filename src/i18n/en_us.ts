@@ -2749,6 +2749,10 @@ Warning: This action cannot be undone!</source>
 <context>
     <name>ViewDialog</name>
     <message>
+        <source>КОИ8-R (LF)</source>
+        <translation>KOI8-R (LF)</translation>
+    </message>
+    <message>
         <location filename="../viewdialog.ui" line="14"/>
         <location filename="../cmake-build-qt-6.11.2-mingw_1310/DISKCommander_autogen/include/ui_viewdialog.h" line="354"/>
         <location filename="../cmake-build-qt-6.11.2-msvc/DISKCommander_autogen/include/ui_viewdialog.h" line="354"/>
@@ -2886,22 +2890,22 @@ Warning: This action cannot be undone!</source>
     <message>
         <location filename="../viewdialog.cpp" line="146"/>
         <source>КОИ-7 Н0/Н1</source>
-        <translation type="unfinished"></translation>
+        <translation>KOI-7 N0/N1</translation>
     </message>
     <message>
         <location filename="../viewdialog.cpp" line="147"/>
         <source>КОИ-7 Н2</source>
-        <translation type="unfinished"></translation>
+        <translation>KOI-7 N2</translation>
     </message>
     <message>
         <location filename="../viewdialog.cpp" line="148"/>
         <source>КОИ8-R</source>
-        <translation type="unfinished"></translation>
+        <translation>KOI8-R</translation>
     </message>
     <message>
         <location filename="../viewdialog.cpp" line="149"/>
         <source>КОИ8-M</source>
-        <translation type="unfinished"></translation>
+        <translation>KOI8-M</translation>
     </message>
     <message>
         <location filename="../viewdialog.cpp" line="150"/>
