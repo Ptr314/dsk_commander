@@ -2029,6 +2029,26 @@ Warning: This action cannot be undone!</source>
         <source>Clear history</source>
         <translation>Очистить историю</translation>
     </message>
+    <message>
+        <source>Record type</source>
+        <translation>Тип записей</translation>
+    </message>
+    <message>
+        <source>Record attributes</source>
+        <translation>Атрибуты записей</translation>
+    </message>
+    <message>
+        <source>Record size</source>
+        <translation>Размер записи</translation>
+    </message>
+    <message>
+        <source>Logical block order</source>
+        <translation>Логический порядок блоков</translation>
+    </message>
+    <message>
+        <source>Physical sector order</source>
+        <translation>Физический порядок секторов</translation>
+    </message>
 </context>
 <context>
     <name>FileParamDialog</name>
@@ -3516,6 +3536,26 @@ Warning: This action cannot be undone!</source>
     <message>
         <source>UKNC</source>
         <translation>УКНЦ</translation>
+    </message>
+    <message>
+        <source>DZ / RX50 400 Kb</source>
+        <translation>DZ / RX50 400 Кб</translation>
+    </message>
+    <message>
+        <source>RX50 400 Kb, 1 side, 80 tracks</source>
+        <translation>RX50 400 Кб, 1 сторона, 80 дорожек</translation>
+    </message>
+    <message>
+        <source>Files-11 ODS-1 (read only)</source>
+        <translation>Files-11 ODS-1 (только чтение)</translation>
+    </message>
+    <message>
+        <source>Elektronika-85</source>
+        <translation>Электроника-85</translation>
+    </message>
+    <message>
+        <source>DEC Professional</source>
+        <translation>DEC Professional</translation>
     </message>
 </context>
 <context>

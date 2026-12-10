@@ -24,6 +24,7 @@ DISK Commander &ndash; программа для просмотра, редак�
 * Корвет, Орион-128, ПК8000 («Сура», «Веста» и т. д.), Вектор-06Ц (KDI, ODI, FDD, HFE)
 * IBM PC (DSK, IMG, HFE) 360-720 Кб, 1,2-1,44 Мб.
 * Atari ST (DSK, ST, HFE) 360-820 Кб, 1,44 Мб.
+* Электроника-85, DEC Professional (DZ / RX50 400 Кб, DSK/IMG, HFE, чтение IMD) &ndash; RT-11/ФОДОС и Files-11 ODS-1/ПРОС (чтение, каталоги и версии файлов).
 * ДВК, БК-0010/0011, УКНЦ (DSK, IMG, BKD, RTD, HFE) &ndash; RT-11: DX 8&quot; 250 Кб, MX 220/440 Кб, MY 800 Кб, MZ 400/800 Кб.
 * БК-0010/0011 (DSK, IMG, BKD, HFE) &ndash; MK-DOS, 400/800 Кб.
 

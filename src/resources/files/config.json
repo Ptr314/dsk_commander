@@ -21,6 +21,7 @@
                             "TYPE_FAT:ST-820",
                             "TYPE_FAT:ST-1440",
 
+                            "TYPE_DEC:RX50",
                             "TYPE_RT11:DX",
                             "TYPE_RT11:MX-220",
                             "TYPE_RT11:MX-440",
@@ -73,6 +74,7 @@
                             "TYPE_FAT:ST-820",
                             "TYPE_FAT:ST-1440",
 
+                            "TYPE_DEC:RX50",
                             "TYPE_RT11:DX",
                             "TYPE_RT11:MX-220",
                             "TYPE_RT11:MX-440",
@@ -108,7 +110,7 @@
             "short_name":   "IMD",
             "source":       true,
             "extensions":   "*.imd",
-            "types":        ["TYPE_CPM:IRISHA-360-INT", "TYPE_CPM:IRISHA-360-SEQ"]
+            "types":        ["TYPE_DEC:RX50", "TYPE_CPM:IRISHA-360-INT", "TYPE_CPM:IRISHA-360-SEQ"]
         },
         "FILE_BINARY": {
             "order":        30,
@@ -264,6 +266,13 @@
             "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
             "filesystems": ["FILESYSTEM_RT11", "FILESYSTEM_MKDOS"]
         },
+        "TYPE_DEC:RX50": {
+            "name": "DZ / RX50 400 Kb",
+            "platforms": ["Elektronika-85", "DEC Professional"],
+            "description": "RX50 400 Kb, 1 side, 80 tracks",
+            "targets": ["FILE_RAW_MSB", "FILE_HXC_HFE"],
+            "filesystems": ["FILESYSTEM_RT11", "FILESYSTEM_FILES11"]
+        },
         "TYPE_RT11:DX": {
             "name": "DX 250 Kb",
             "platforms": ["DVK"],
@@ -331,6 +340,9 @@
         },
         "FILESYSTEM_MKDOS": {
             "name": "MK-DOS"
+        },
+        "FILESYSTEM_FILES11": {
+            "name": "Files-11 ODS-1 (read only)"
         },
         "FILESYSTEM_RT11": {
             "name": "RT-11"

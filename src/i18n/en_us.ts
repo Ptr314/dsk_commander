@@ -2014,6 +2014,26 @@ Warning: This action cannot be undone!</source>
         <source>Clear history</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Record type</source>
+        <translation>Record type</translation>
+    </message>
+    <message>
+        <source>Record attributes</source>
+        <translation>Record attributes</translation>
+    </message>
+    <message>
+        <source>Record size</source>
+        <translation>Record size</translation>
+    </message>
+    <message>
+        <source>Logical block order</source>
+        <translation>Logical block order</translation>
+    </message>
+    <message>
+        <source>Physical sector order</source>
+        <translation>Physical sector order</translation>
+    </message>
 </context>
 <context>
     <name>FileParamDialog</name>
@@ -3501,6 +3521,26 @@ Warning: This action cannot be undone!</source>
     <message>
         <source>UKNC</source>
         <translation>UKNC</translation>
+    </message>
+    <message>
+        <source>DZ / RX50 400 Kb</source>
+        <translation>DZ / RX50 400 Kb</translation>
+    </message>
+    <message>
+        <source>RX50 400 Kb, 1 side, 80 tracks</source>
+        <translation>RX50 400 Kb, 1 side, 80 tracks</translation>
+    </message>
+    <message>
+        <source>Files-11 ODS-1 (read only)</source>
+        <translation>Files-11 ODS-1 (read only)</translation>
+    </message>
+    <message>
+        <source>Elektronika-85</source>
+        <translation>Elektronika-85</translation>
+    </message>
+    <message>
+        <source>DEC Professional</source>
+        <translation>DEC Professional</translation>
     </message>
 </context>
 <context>
