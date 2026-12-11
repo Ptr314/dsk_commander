@@ -243,6 +243,10 @@ private:
     QToolButton* saveButton {nullptr};  // Save button (Image mode only)
     QToolButton* saveAsButton {nullptr};  // Save As button (Image mode only)
     QMenu* historyMenu {nullptr};
+    QLabel* dropHint {nullptr};
+    bool m_dropRightButton {false};
+    bool m_dropPending {false};
+    enum class DropAction { None, Open, Add, Choose };
     HostModel * host_model {nullptr};
     QStandardItemModel * image_model {nullptr};
     QStringList m_directoryHistory;
@@ -291,7 +295,11 @@ private:
     void setupFilters();
     void populateFilterCombo();
     bool eventFilter(QObject* obj, QEvent* ev) override;
-    bool handleDropEvent(QEvent* event);
+    bool handleDropEvent(QWidget* receiver, QEvent* event);
+    bool canAddHostPaths(const QStringList& paths) const;
+    void showDropHint(QWidget* area, const QString& text);
+    void clearDropState();
+    void performDrop(DropAction action, const QStringList& paths, const QPoint& globalPos);
 
     static void setComboBoxByItemData(QComboBox* comboBox, const QVariant& value);
 

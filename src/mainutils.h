@@ -11,6 +11,7 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QSettings>
+#include "dsk_tools/dsk_tools.h"
 
 // Qt 5.6 compatibility: QOverload was introduced in Qt 5.7
 #if QT_VERSION < QT_VERSION_CHECK(5, 7, 0)
@@ -59,5 +60,7 @@ inline QFont getViewerFont(const QSettings *settings) {
 }
 
 void adjustComboBoxWidth(QComboBox* comboBox);
+
+dsk_tools::Files hostFilesFromPaths(const QStringList& paths);
 
 std::vector<std::string> get_types_from_map(const std::map<std::string, std::vector<std::string>>& m_subtypes);

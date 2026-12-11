@@ -314,6 +314,8 @@ void FilePanel::setupPanel() {
 
     // Image name label (shown in Image mode instead of dirEdit/dirButton)
     imageLabel = new QLabel(this);
+    imageLabel->setObjectName("imageLabel");
+    imageLabel->setAcceptDrops(true);
     imageLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     imageLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     imageLabel->hide();  // Initially hidden (starts in Host mode)
@@ -365,6 +367,15 @@ void FilePanel::setupPanel() {
     tableView->setFont(font);
     tableView->setAcceptDrops(true);
     tableView->viewport()->setAcceptDrops(true);
+
+    dropHint = new QLabel(this);
+    dropHint->setObjectName("dropHint");
+    dropHint->setAttribute(Qt::WA_TransparentForMouseEvents);
+    dropHint->setAlignment(Qt::AlignCenter);
+    dropHint->setWordWrap(true);
+    dropHint->setFrameStyle(QFrame::Box | QFrame::Plain);
+    dropHint->setAutoFillBackground(true);
+    dropHint->hide();
 
     // Connect FileTable signals to FilePanel slots
     connect(tableView, &FileTable::focusReceived, this, [this]() { emit activated(this); });
@@ -1637,22 +1648,123 @@ void FilePanel::focusList() {
     tableView->setFocus();
 }
 
-bool FilePanel::handleDropEvent(QEvent* event)
+bool FilePanel::canAddHostPaths(const QStringList& paths) const
 {
+    if (mode != panelMode::Image || !m_filesystem || !allowPutFiles()) return false;
+    const auto caps = m_filesystem->get_caps();
+    for (const QString& path : paths) {
+        if (QFileInfo(path).isDir() && !dsk_tools::hasFlag(caps, dsk_tools::FSCaps::MkDir)) return false;
+    }
+    return !paths.isEmpty();
+}
+
+void FilePanel::showDropHint(QWidget* area, const QString& text)
+{
+    QPalette colors = area->palette();
+    QColor background = colors.color(QPalette::Highlight);
+    background.setAlpha(220);
+    colors.setColor(QPalette::Window, background);
+    colors.setColor(QPalette::WindowText, colors.color(QPalette::HighlightedText));
+    dropHint->setPalette(colors);
+    dropHint->setText(text);
+    dropHint->setGeometry(QRect(area->mapTo(this, QPoint()), area->size()).adjusted(1, 1, -1, -1));
+    dropHint->show();
+    dropHint->raise();
+}
+
+void FilePanel::clearDropState()
+{
+    m_dropRightButton = false;
+    if (dropHint) dropHint->hide();
+}
+
+void FilePanel::performDrop(DropAction action, const QStringList& paths, const QPoint& globalPos)
+{
+    emit activated(this);
+    focusList();
+    if (action == DropAction::Choose) {
+        QMenu menu(this);
+        menu.setObjectName("dropMenu");
+        QAction* open = menu.addAction(tr("Open as disk image"));
+        QAction* add = menu.addAction(tr("Add to disk image"));
+        open->setEnabled(paths.size() == 1 && QFileInfo(paths.first()).isFile());
+        add->setEnabled(canAddHostPaths(paths));
+        const QAction* selected = menu.exec(globalPos);
+        if (!selected) return;
+        action = selected == open ? DropAction::Open : DropAction::Add;
+    }
+    if (action == DropAction::Add) {
+        FileOperations::addHostFiles(this, this, paths);
+    } else if (action == DropAction::Open) {
+        if (mode == panelMode::Image) {
+            closeImage();
+            if (mode == panelMode::Image) return;  // Closing was cancelled.
+        }
+        FileOperations::openHostPath(this, this, paths.first());
+    }
+    focusList();
+}
+
+bool FilePanel::handleDropEvent(QWidget* receiver, QEvent* event)
+{
+    if (event->type() == QEvent::DragLeave) {
+        clearDropState();
+        event->accept();
+        return true;
+    }
     if (event->type() != QEvent::DragEnter && event->type() != QEvent::DragMove
         && event->type() != QEvent::Drop) return false;
 
     auto* drop = static_cast<QDropEvent*>(event);
+    if (event->type() == QEvent::DragEnter) clearDropState();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const Qt::MouseButtons buttons = drop->buttons();
+    const Qt::KeyboardModifiers modifiers = drop->modifiers();
+    const QPoint pos = drop->position().toPoint();
+#else
+    const Qt::MouseButtons buttons = drop->mouseButtons();
+    const Qt::KeyboardModifiers modifiers = drop->keyboardModifiers();
+    const QPoint pos = drop->pos();
+#endif
+    m_dropRightButton = m_dropRightButton || (buttons & Qt::RightButton);
+    const QPoint panelPos = receiver->mapTo(this, pos);
+    const QPoint globalPos = receiver->mapToGlobal(pos);
     const QList<QUrl> urls = drop->mimeData()->urls();
-    if (urls.size() != 1 || !urls.first().isLocalFile()
-        || !(drop->possibleActions() & Qt::CopyAction)) {
-        drop->ignore();
-        return true;
+    QStringList paths;
+    bool valid = !urls.isEmpty() && (drop->possibleActions() & Qt::CopyAction) && !m_dropPending;
+    for (const QUrl& url : urls) {
+        const QFileInfo info(url.toLocalFile());
+        if (!url.isLocalFile() || !info.exists() || (!info.isFile() && !info.isDir())) valid = false;
+        paths.append(info.absoluteFilePath());
     }
 
-    const QString path = urls.first().toLocalFile();
-    const QFileInfo info(path);
-    if (!info.exists() || (!info.isFile() && !info.isDir())) {
+    DropAction action = DropAction::None;
+    QWidget* hintArea = nullptr;
+    QString hint;
+    if (valid && mode == panelMode::Host) {
+        if (paths.size() == 1) action = DropAction::Open;
+    } else if (valid) {
+        // Qt maps ControlModifier to Command on macOS with its default key mapping.
+        if (m_dropRightButton || (modifiers & Qt::ControlModifier)) {
+            action = DropAction::Choose;
+            hintArea = tableView->viewport();
+            hint = tr("Choose action");
+        } else if (imageLabel->geometry().isValid()
+                   && QRect(imageLabel->mapTo(this, QPoint()), imageLabel->size()).contains(panelPos)) {
+            if (paths.size() == 1 && QFileInfo(paths.first()).isFile()) {
+                action = DropAction::Open;
+                hintArea = imageLabel;
+                hint = tr("Open another disk image");
+            }
+        } else if (tableView->geometry().contains(panelPos) && canAddHostPaths(paths)) {
+            action = DropAction::Add;
+            hintArea = tableView->viewport();
+            hint = tr("Add to the current disk image directory");
+        }
+    }
+    if (action == DropAction::None) {
+        if (dropHint) dropHint->hide();
+        if (event->type() == QEvent::Drop) clearDropState();
         drop->ignore();
         return true;
     }
@@ -1660,31 +1772,30 @@ bool FilePanel::handleDropEvent(QEvent* event)
     drop->setDropAction(Qt::CopyAction);
     drop->accept();
     if (event->type() == QEvent::Drop) {
+        clearDropState();
+        m_dropPending = true;
+        const auto targetFs = m_filesystem.get();
         // Finish the native drag before opening an image or showing modal dialogs.
-        QTimer::singleShot(0, this, [this, path]() {
-            emit activated(this);
-            focusList();
-            if (mode == panelMode::Image) {
-                closeImage();
-                if (mode == panelMode::Image) return;  // Closing was cancelled.
-            }
-            FileOperations::openHostPath(this, this, path);
-            focusList();
+        QTimer::singleShot(0, this, [this, action, paths, globalPos, targetFs]() {
+            if (m_filesystem.get() == targetFs) performDrop(action, paths, globalPos);
+            m_dropPending = false;
         });
+    } else if (hintArea) {
+        showDropHint(hintArea, hint);
     }
     return true;
 }
 
 bool FilePanel::event(QEvent* event)
 {
-    if (handleDropEvent(event)) return true;
+    if (handleDropEvent(this, event)) return true;
     return QWidget::event(event);
 }
 
 bool FilePanel::eventFilter(QObject* obj, QEvent* ev) {
     // Handle table/viewport drops before Qt's model drop handling, and prevent
     // the path edit from inserting URL text instead of opening the dropped path.
-    if (handleDropEvent(ev)) return true;
+    if (handleDropEvent(qobject_cast<QWidget*>(obj), ev)) return true;
 
     // Handle activation events for non-table controls
     // FileView handles its own events internally
@@ -1742,28 +1853,7 @@ dsk_tools::Files FilePanel::getSelectedFiles() const {
     dsk_tools::Files files;
 
     if (mode == panelMode::Host) {
-        QStringList paths = selectedPaths();
-        foreach (const QString & path, paths) {
-            QFileInfo fi(path);
-            std::string fn = _toStdString(fi.fileName());
-            dsk_tools::UniversalFile f;
-            f.fs = dsk_tools::FS::Host;
-            f.name = fn;
-            f.original_name = dsk_tools::strToBytes(fn);
-            if (fi.isDir()) {
-                f.is_dir = true;
-            } else {
-                f.size = fi.size();
-                f.is_dir = false;
-                f.is_protected = false;
-                f.is_deleted = false;
-                f.type_preferred = dsk_tools::PreferredType::Binary;
-                f.attributes = 0;
-            }
-            // Metadata stores a full path
-            f.metadata = dsk_tools::strToBytes(_toStdString(path));
-            files.push_back(f);
-        }
+        return hostFilesFromPaths(selectedPaths());
     } else {
         QItemSelectionModel * selection = tableView->selectionModel();
         if (selection->hasSelection()) {

@@ -322,7 +322,7 @@ void FileOperations::copyFiles(FilePanel* source, FilePanel* target, QWidget* pa
             source->getSettings()->setValue("export/extract_format_"+fs_string, selectedFormat);
 
             const dsk_tools::Files files = source->getSelectedFiles();
-            putFiles(source, target, parent, files, selectedFormat, 0);
+            putFiles(sourceFs, target, parent, files, selectedFormat, 0);
             target->refresh();
             source->clearSelection();
 
@@ -342,11 +342,34 @@ void FileOperations::copyFiles(FilePanel* source, FilePanel* target, QWidget* pa
 
         if (reply == QMessageBox::Yes) {
             const dsk_tools::Files files = source->getSelectedFiles();
-            putFiles(source, target, parent, files, "", 0);
+            putFiles(sourceFs, target, parent, files, "", 0);
             target->refresh();
             source->clearSelection();
         }
     }
+}
+
+void FileOperations::addHostFiles(FilePanel* target, QWidget* parent, const QStringList& paths)
+{
+    if (!target || !parent || paths.isEmpty() || target->getMode() != panelMode::Image
+        || !target->getFileSystem() || !target->allowPutFiles()) return;
+
+    const auto caps = target->getFileSystem()->get_caps();
+    for (const QString& path : paths) {
+        const QFileInfo info(path);
+        if (!info.exists() || (!info.isFile() && !info.isDir())
+            || (info.isDir() && !dsk_tools::hasFlag(caps, dsk_tools::FSCaps::MkDir))) {
+            QMessageBox::critical(parent, FilePanel::tr("Error"),
+                                  FilePanel::tr("Error reading file '%1'").arg(path));
+            return;
+        }
+    }
+
+    dsk_tools::fsHost sourceFs(nullptr);
+    target->storeTableState();
+    putFiles(&sourceFs, target, parent, hostFilesFromPaths(paths), "", 0);
+    target->refresh();
+    target->restoreTableState();
 }
 
 void FileOperations::deleteFiles(FilePanel* panel, QWidget* parent)
@@ -915,16 +938,20 @@ void FileOperations::showInfoDialog(const std::string& info, const QString& titl
     delete file_info;
 }
 
-void FileOperations::putFiles(FilePanel* source, FilePanel* target, QWidget* parent, const dsk_tools::Files & files, const QString & format, const int recursion)
+bool FileOperations::putFiles(dsk_tools::fileSystem* sourceFs, FilePanel* target, QWidget* parent, const dsk_tools::Files & files, const QString & format, const int recursion)
 {
-    dsk_tools::fileSystem* sourceFs = source->getFileSystem();
     dsk_tools::fileSystem* targetFs = target->getFileSystem();
 
-    if (!sourceFs || !targetFs || !target->allowPutFiles() || recursion > 10) return;
+    if (!sourceFs || !targetFs || !target->allowPutFiles() || recursion > 10) return true;
     const std::string std_format = format.toStdString();
     foreach (const dsk_tools::UniversalFile & f, files) {
         if (f.is_dir) {
             if (f.name != "..") {
+                // A drop can contain directories from unrelated host locations.
+                if (sourceFs->get_fs() == dsk_tools::FS::Host && recursion == 0) {
+                    const QString path = QString::fromUtf8(dsk_tools::bytesToString(f.metadata).c_str());
+                    sourceFs->cd(_toStdString(QFileInfo(path).absolutePath()));
+                }
                 dsk_tools::UniversalFile new_dir;
                 const auto mkdir_result = targetFs->mkdir(f, new_dir);
                 if (mkdir_result) {
@@ -932,15 +959,22 @@ void FileOperations::putFiles(FilePanel* source, FilePanel* target, QWidget* par
 
                     // Getting files
                     sourceFs->cd(f);
-                    sourceFs->dir(dir_files, false);
+                    const auto read_result = sourceFs->dir(dir_files, false);
+                    if (!read_result) {
+                        sourceFs->cd_up();
+                        QMessageBox::critical(parent, FilePanel::tr("Error"),
+                                              FilePanel::tr("Error reading file '%1'").arg(QString::fromStdString(f.name)));
+                        return false;
+                    }
 
                     // Putting files
                     targetFs->cd(new_dir);
-                    putFiles(source, target, parent, dir_files, format, recursion+1);
+                    const bool completed = putFiles(sourceFs, target, parent, dir_files, format, recursion+1);
 
                     // Both return
                     sourceFs->cd_up();
                     targetFs->cd_up();
+                    if (!completed) return false;
                 } else {
                     const QMessageBox::StandardButton res = QMessageBox::critical(
                         parent,
@@ -948,7 +982,7 @@ void FileOperations::putFiles(FilePanel* source, FilePanel* target, QWidget* par
                         FilePanel::tr("Error creating directory '%1': %2. Continue?").arg(QString::fromUtf8(f.name.c_str()), FileOperations::decodeError(mkdir_result)),
                         QMessageBox::Yes | QMessageBox::No
                     );
-                    if (res != QMessageBox::Yes) break;
+                    if (res != QMessageBox::Yes) return false;
                 }
             }
         } else {
@@ -979,7 +1013,7 @@ void FileOperations::putFiles(FilePanel* source, FilePanel* target, QWidget* par
                             }
                         } else if (res == QMessageBox::Cancel) {
                             // Stop all operations
-                            break;
+                            return false;
                         }
                         // If No: continue to next file (implicit - loop continues)
                     } else if (put_result.code == dsk_tools::ErrorCode::NotImplementedYet) {
@@ -988,7 +1022,7 @@ void FileOperations::putFiles(FilePanel* source, FilePanel* target, QWidget* par
                             FilePanel::tr("Error"),
                             FilePanel::tr("Writing for this type of file system is not implemented yet")
                         );
-                        break;
+                        return false;
                     } else {
                         QString error_message = FileOperations::decodeError(put_result);
                         QMessageBox::critical(parent,
@@ -1007,6 +1041,7 @@ void FileOperations::putFiles(FilePanel* source, FilePanel* target, QWidget* par
             }
         }
     }
+    return true;
 }
 
 void FileOperations::restoreFiles(FilePanel* panel, QWidget* parent)

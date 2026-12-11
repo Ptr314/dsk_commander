@@ -4,7 +4,26 @@
 // Description: Qt compatibility utilities and helper functions
 
 #include <QComboBox>
+#include <QFileInfo>
 #include "mainutils.h"
+
+dsk_tools::Files hostFilesFromPaths(const QStringList& paths)
+{
+    dsk_tools::Files files;
+    for (const QString& path : paths) {
+        const QFileInfo info(path);
+        dsk_tools::UniversalFile file{};
+        file.fs = dsk_tools::FS::Host;
+        file.name = _toStdString(info.fileName());
+        file.original_name = dsk_tools::strToBytes(file.name);
+        file.is_dir = info.isDir();
+        file.size = file.is_dir ? 0 : info.size();
+        file.type_preferred = dsk_tools::PreferredType::Binary;
+        file.metadata = dsk_tools::strToBytes(_toStdString(info.absoluteFilePath()));
+        files.push_back(file);
+    }
+    return files;
+}
 
 void adjustComboBoxWidth(QComboBox* comboBox) {
     QFontMetrics fm(comboBox->font());

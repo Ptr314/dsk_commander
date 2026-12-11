@@ -391,6 +391,26 @@
 <context>
     <name>FilePanel</name>
     <message>
+        <source>Open as disk image</source>
+        <translation>Open as disk image</translation>
+    </message>
+    <message>
+        <source>Add to disk image</source>
+        <translation>Add to disk image</translation>
+    </message>
+    <message>
+        <source>Choose action</source>
+        <translation>Choose action</translation>
+    </message>
+    <message>
+        <source>Open another disk image</source>
+        <translation>Open another disk image</translation>
+    </message>
+    <message>
+        <source>Add to the current disk image directory</source>
+        <translation>Add to the current disk image directory</translation>
+    </message>
+    <message>
         <source>Parent directory number</source>
         <translation>Parent directory number</translation>
     </message>

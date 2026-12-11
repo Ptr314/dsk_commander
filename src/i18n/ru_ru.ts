@@ -391,6 +391,26 @@
 <context>
     <name>FilePanel</name>
     <message>
+        <source>Open as disk image</source>
+        <translation>Открыть как образ</translation>
+    </message>
+    <message>
+        <source>Add to disk image</source>
+        <translation>Добавить в образ</translation>
+    </message>
+    <message>
+        <source>Choose action</source>
+        <translation>Выбрать действие</translation>
+    </message>
+    <message>
+        <source>Open another disk image</source>
+        <translation>Открыть другой образ</translation>
+    </message>
+    <message>
+        <source>Add to the current disk image directory</source>
+        <translation>Добавить в текущий каталог образа</translation>
+    </message>
+    <message>
         <source>Parent directory number</source>
         <translation>Номер родительского каталога</translation>
     </message>
